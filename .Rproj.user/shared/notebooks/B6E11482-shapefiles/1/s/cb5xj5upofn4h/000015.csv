@@ -1,31 +1,6 @@
-"0","st_crs(ny_towns)
-"
-"1","Coordinate Reference System:"
-"1","
-"
-"1","  User input:"
-"1"," "
-"1","NAD83"
-"1"," "
-"1","
-"
-"1","  wkt:
-"
-"1",""
-"1","GEOGCRS[""NAD83"",
-    DATUM[""North American Datum 1983"",
-        ELLIPSOID[""GRS 1980"",6378137,298.257222101,
-            LENGTHUNIT[""metre"",1]]],
-    PRIMEM[""Greenwich"",0,
-        ANGLEUNIT[""degree"",0.0174532925199433]],
-    CS[ellipsoidal,2],
-        AXIS[""latitude"",north,
-            ORDER[1],
-            ANGLEUNIT[""degree"",0.0174532925199433]],
-        AXIS[""longitude"",east,
-            ORDER[2],
-            ANGLEUNIT[""degree"",0.0174532925199433]],
-    ID[""EPSG"",4269]]"
-"1",""
-"1","
-"
+"0","mcdonalds_data <- read.csv(""data/ny_mcdonalds_mustard.csv"") |>"
+"0","  mutate(mustard = if_else(mustard == ""No not allowed"", ""No"", mustard)) |>"
+"0","  filter(mustard %in% c(""Yes"", ""No""))"
+"0",""
+"0",""
+"0","head(mcdonalds_data)"

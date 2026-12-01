@@ -328,6 +328,8 @@ mcdonalds_counts <- ny_towns |>
     mcdonalds_counts,
     by = c("COUNTYFP", "NAMELSADCO")
   )
+
+mcdonalds_counts |> arrange(mustard_percentage, desc(mcdonalds_count))
 ```
 
 ```{r}
