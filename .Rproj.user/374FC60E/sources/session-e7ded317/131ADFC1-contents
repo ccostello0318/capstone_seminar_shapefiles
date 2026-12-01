@@ -1,0 +1,365 @@
+---
+title: "Shapefiles"
+author: "Christopher Costello"
+date: "`r Sys.Date()`"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+### Using shapefiles
+
+```{r libraries}
+library(tidyverse)
+library(sf)
+```
+
+## Downloading shape files online
+
+https://www.census.gov/geographies/mapping-files/2020/geo/carto-boundary-file.html
+
+```{r}
+ny_towns <- read_sf("data/cb_2020_36_cousub_500k.shp")
+
+ny_towns |>
+  ggplot() +
+  geom_sf(fill = "grey") +
+  theme_void()
+```
+
+
+
+
+
+## Get shapefiles using tigris
+
+```{r}
+library(tigris)
+
+states <- states(cb = TRUE, year = 2025) |>
+  filter(STUSPS %in% state.abb)
+
+states_wgs <- states |>
+  st_transform(4326)
+                 
+states_mercator <- states |>
+  st_transform(3857)
+
+states_usnaea <- states |>
+  st_transform(2163)
+```
+
+## Graph different projections
+
+```{r}
+states_wgs |> ggplot() +
+  geom_sf()
+```
+
+Problem: graph Alaskan islands cross international date line.
+
+WGS-84 uses degrees, and Mercator uses meters.
+
+```{r}
+states_wgs |> ggplot() +
+  geom_sf() +
+  coord_sf(
+    xlim = c(-180, -60)
+  ) +
+  labs(
+    title = "World Geodetic System (WGS-84) Projection of US States",
+    subtitle = "Area is prioritized, shapes and distances are distorted."
+    )
+
+states_mercator |> ggplot() +
+  geom_sf() +
+  coord_sf(
+    xlim = c(-20037508, -6679169)
+  ) +
+  labs(
+    title = "Mercator Projection of US States",
+    subtitle = "Distances are prioritized, area is distorted near the poles."
+    )
+
+states_usnaea |> ggplot() +
+  geom_sf() +
+  coord_sf(
+    xlim =  c(-6000000, 3000000),
+    ylim = c(-2500000, 3500000)
+  ) +
+  labs(
+    title = "US National Atlas Equal Area Projection of US States",
+    subtitle = "Area is preserved, but shapes and distances are distorted."
+    )
+```
+
+## Urbnmapr is an alternative
+
+```{r}
+library(urbnmapr)
+
+states_urbn <- get_urbn_map(map = "states", sf = TRUE) |>
+  filter(state_abbv %in% state.abb)
+
+states_urbn |> st_transform(4326) |>
+  ggplot() +
+  geom_sf() +
+  labs(
+    title = "World Geodetic System (WGS-84) Projection of US States"
+    )
+
+states_urbn |> st_transform(3857) |>
+  ggplot() +
+  geom_sf() +
+  labs(
+    title = "Mercator Projection of US States"
+    )
+
+states_urbn |> st_transform(2163) |>
+  ggplot() +
+  geom_sf() +
+  labs(
+    title = "US National Atlas Equal Area Projection of US States"
+    )
+```
+
+## Urbnmapr is much better for visualizatio of US States
+
+## Graph US medium household income by state
+
+```{r}
+head(statedata)
+
+states_combined <- states_urbn |>
+  left_join(statedata, by = "state_fips")
+
+palette <- c("#EBF2FF", "#A3C3FF", "#5B91FF", "#2960DA", "#21407F", "#111E39")
+
+states_combined |>
+  ggplot() +
+  geom_sf(aes(fill = medhhincome), color = "black", linewidth = 0.1) +
+  scale_fill_gradientn(colors = palette) +
+  theme_void()
+```
+## Visualize by size
+
+```{r}
+state_centroids <- states_combined |>
+  st_centroid()
+
+states_combined |>
+  ggplot() +
+  geom_sf(aes(fill = horate), color = "black", linewidth = 0.1) +
+  geom_sf(
+    data = state_centroids,
+    aes(size = hhpop),
+    fill = "red",
+    shape = 21,
+    color = "black",
+    alpha = 0.5
+  ) +
+  scale_fill_gradientn(colors = palette) +
+  scale_size_area(max_size = 15, name = "Household Population") +
+  theme_void()
+```
+
+## Cartogram: distort boundaries to show magnitude
+
+```{r}
+library(cartogram)
+
+iter <- 1:5
+
+states_cartograms <- lapply(iter, function(i) {
+  print(i)
+  states_combined |>
+    cartogram_cont(
+      weight = "hhpop",
+      itermax = i
+    )
+})
+
+names(states_cartograms) <- paste0("iter_", iter)
+
+for (i in iter) {
+  states_cartogram <- states_cartograms[[i]]
+  
+  g <- states_cartogram |>
+    ggplot() +
+    geom_sf(aes(fill = medhhincome), color = "black", linewidth = 0.1) +
+    scale_fill_gradientn(colors = palette) +
+    theme_void()
+  
+  print(g)
+}
+
+```
+
+## More advanced plotting
+
+```{r}
+ny_towns |>
+  ggplot() +
+  geom_sf(fill = NA, color = "grey", linewidth = 0.2) +
+    geom_sf(
+      data = ny_towns |> group_by(COUNTYFP) |> summarise(),
+      fill = NA,
+      color = "black",
+      linewidth = 0.6
+    ) +
+    theme_void()
+```
+
+```{r}
+library(plotly)
+
+ny_counties <- ny_towns |>
+  group_by(COUNTYFP, NAMELSADCO) |>
+  summarise(do_union = TRUE) |>
+  st_cast("MULTIPOLYGON")
+
+p <- plot_ly()
+
+# Town boundaries
+p <- p |>
+  add_sf(
+    data = ny_towns,
+    split = ~NAMELSAD,
+    color = I("grey80"),
+    stroke = I("grey80"),
+    fill = I("transparent"),
+    hoverinfo = "text",
+    text = ~paste(
+      "Town:", NAMELSAD,
+      "<br>County:", NAMELSADCO
+    ),
+    showlegend = FALSE
+  )
+
+# County boundaries
+p <- p |>
+  add_sf(
+    data = ny_counties,
+    split = ~NAMELSADCO,
+    color = I("black"),
+    stroke = I("black"),
+    fill = I("transparent"),
+    hoverinfo = "skip",
+    showlegend = FALSE
+  )
+
+p
+```
+
+# Shapefile Points
+
+## McDonald's Mustard on Burgers Data (NY)
+```{r}
+mcdonalds_data <- read.csv("data/ny_mcdonalds_mustard.csv") |>
+  mutate(mustard = if_else(mustard == "No not allowed", "No", mustard)) |>
+  filter(mustard %in% c("Yes", "No"))
+
+
+head(mcdonalds_data)
+
+st_crs(ny_towns)
+
+mcdonalds_data <- mcdonalds_data |>
+  st_as_sf(
+    coords = c("longitude", "latitude"),
+    crs = 4269,
+    remove = FALSE
+  )
+```
+
+## Graphing
+
+```{r}
+ny_towns |>
+  ggplot() +
+  geom_sf(fill = NA, color = "grey", linewidth = 0.2) +
+    geom_sf(
+      data = ny_towns |> group_by(COUNTYFP) |> summarise(),
+      fill = NA,
+      color = "black",
+      linewidth = 0.6
+    ) +
+  geom_sf(
+    data = mcdonalds_data,
+    aes(color = mustard),
+    size = 1,
+    alpha = 0.8
+    ) +
+    theme_void()
+```
+
+## Spatial Join: What percentage of McDonalds in a county serve burgers w/ mustard?
+
+```{r}
+# st_within : first geometry completely contained within second 
+# st_intersects : geometries touch/overlap
+# st_contains : first geometry completely contains second
+# st_touches : geometries touch but don't overlap
+
+mcdonalds_counts <- mcdonalds_data |>
+  st_join(ny_towns, join = st_within) |>
+  st_drop_geometry() |>
+  group_by(COUNTYFP, NAMELSADCO) |>
+  summarise(
+    mcdonalds_count = n(),
+    mustard_percentage = if_else(n() != 0, mean(mustard == "Yes", na.rm = TRUE) * 100, NA),
+    .groups = "drop"
+  ) |>
+  complete(
+    nesting(
+      COUNTYFP = ny_towns$COUNTYFP,
+      NAMELSADCO = ny_towns$NAMELSADCO
+    ),
+    fill = list(mcdonalds_count = 0)
+  )
+
+# Attach county geometry
+mcdonalds_counts <- ny_towns |>
+  group_by(COUNTYFP, NAMELSADCO) |>
+  summarise(do_union = TRUE) |>
+  left_join(
+    mcdonalds_counts,
+    by = c("COUNTYFP", "NAMELSADCO")
+  )
+```
+
+```{r}
+palette <- c("#EBF2FF", "#A3C3FF", "#5B91FF", "#2960DA", "#21407F", "#111E39")
+
+county_centriods <- st_centroid(mcdonalds_counts)
+
+mcdonalds_counts |>
+  ggplot() +
+  geom_sf(aes(fill = mustard_percentage)) +
+  scale_fill_gradientn(colors = palette) +
+  labs(title = "Percentage of McDonald's Locations which Sell Mustard on Their Hamburgers") +
+  theme_void()
+```
+
+```{r}
+library(cartogram)
+
+mcdonalds_counts_cartogram <- mcdonalds_counts |>
+  st_transform(5070) |>
+  cartogram_cont(
+    weight = "mcdonalds_count",
+    itermax = 10
+  )
+
+mcdonalds_counts_cartogram |>
+  ggplot() +
+  geom_sf(aes(fill = mustard_percentage)) +
+  scale_fill_gradientn(colors = palette) +
+  labs(
+    title = "Percentage of McDonald's Locations which Sell Mustard on Their Hamburgers",
+    subtitle = "New York Counties Scaled by their number of McDonald's locations."
+    ) +
+  theme_void()
+```

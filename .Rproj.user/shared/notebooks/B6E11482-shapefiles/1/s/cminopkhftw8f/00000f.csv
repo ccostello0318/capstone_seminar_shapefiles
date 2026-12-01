@@ -1,0 +1,4 @@
+"0","state_centroids <- states_combined |>"
+"0","  st_centroid()"
+"2","Error: object 'states_combined' not found
+"

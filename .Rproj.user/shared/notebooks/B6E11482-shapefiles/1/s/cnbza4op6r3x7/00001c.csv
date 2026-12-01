@@ -1,0 +1,6 @@
+"0","ny_towns <- read_sf(""data/cb_2020_36_cousub_500k.shp"")"
+"0",""
+"0","ny_towns |>"
+"0","  ggplot() +"
+"0","  geom_sf(fill = ""grey"") +"
+"0","  theme_void()"
