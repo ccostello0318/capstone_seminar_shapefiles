@@ -125,7 +125,7 @@ states_urbn |> st_transform(2163) |>
     )
 ```
 
-## Urbnmapr is much better for visualizatio of US States
+## Urbnmapr is much better for visualization of US States
 
 ## Graph US medium household income by state
 
@@ -161,7 +161,7 @@ states_combined |>
     alpha = 0.5
   ) +
   scale_fill_gradientn(colors = palette) +
-  scale_size_area(max_size = 15, name = "Household Population") +
+  scale_size_area(max_size = 8, name = "Household Population") +
   theme_void()
 ```
 

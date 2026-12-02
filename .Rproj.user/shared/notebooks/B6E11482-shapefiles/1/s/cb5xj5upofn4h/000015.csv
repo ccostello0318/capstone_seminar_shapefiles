@@ -1,6 +1,0 @@
-"0","mcdonalds_data <- read.csv(""data/ny_mcdonalds_mustard.csv"") |>"
-"0","  mutate(mustard = if_else(mustard == ""No not allowed"", ""No"", mustard)) |>"
-"0","  filter(mustard %in% c(""Yes"", ""No""))"
-"0",""
-"0",""
-"0","head(mcdonalds_data)"
