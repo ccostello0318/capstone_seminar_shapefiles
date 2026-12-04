@@ -203,12 +203,12 @@ for (i in iter) {
 ny_towns |>
   ggplot() +
   geom_sf(fill = NA, color = "grey", linewidth = 0.2) +
-    geom_sf(
-      data = ny_towns |> group_by(COUNTYFP) |> summarise(),
-      fill = NA,
-      color = "black",
-      linewidth = 0.6
-    ) +
+  geom_sf(
+    data = ny_towns |> group_by(COUNTYFP) |> summarise(),
+    fill = NA,
+    color = "black",
+    linewidth = 0.6
+  ) +
     theme_void()
 ```
 
@@ -364,4 +364,13 @@ mcdonalds_counts_cartogram |>
     subtitle = "New York Counties Scaled by their number of McDonald's locations."
     ) +
   theme_void()
+```
+
+
+
+
+
+##
+```{r}
+st_distance(x, y)
 ```
